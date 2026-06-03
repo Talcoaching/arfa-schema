@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trainingsschema Arfa · Tal&coaching</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--green:#2D4A3E;--cream:#FDFBF3;--gold:#C97B1A;--teal:#2A7A8C;--muted:#6b7c76;--border:#ddd8cc;--white:#fff;--up:#27ae60;--dn:#e74c3c;--rose:#9B4F6A}
+body{background:var(--cream);font-family:'Nunito',sans-serif;font-size:14px;color:var(--green);min-height:100vh}
+.header{background:var(--green);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+.header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--rose),var(--gold),var(--teal))}
+.header img{height:22px;filter:brightness(0) invert(1)}
+.header-name{font-family:'Fraunces',serif;font-size:.9rem;font-weight:700;font-style:italic;color:rgba(255,255,255,.6)}
+.week-nav{background:var(--white);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;gap:7px;overflow-x:auto;scrollbar-width:none;position:sticky;top:51px;z-index:100}
+.week-nav::-webkit-scrollbar{display:none}
+.week-btn{flex-shrink:0;padding:6px 13px;border-radius:20px;border:1.5px solid var(--border);background:var(--cream);font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s}
+.week-btn.active{background:var(--green);border-color:var(--green);color:#fff}
+.week-btn.has-data{border-color:var(--teal);color:var(--teal)}
+.week-btn.has-data.active{background:var(--green);border-color:var(--green);color:#fff}
+.container{max-width:720px;margin:0 auto;padding:18px 13px 100px}
+.week-label{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:900;color:var(--green);margin-bottom:6px;padding:0 4px}
+.week-label span{font-style:italic;color:var(--gold)}
+.phase-badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-bottom:14px;margin-left:4px}
+.phase-1{background:#edf2f0;color:var(--green)}
+.phase-2{background:#fdf6ec;color:var(--gold)}
+.phase-3{background:#eef7f9;color:var(--teal)}
+.phase-4{background:#f5eef8;color:var(--rose)}
+
+/* RIR uitleg banner */
+.rir-info{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:14px;border-left:3px solid var(--gold)}
+.rir-info-title{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.rir-info-text{font-size:12px;color:var(--muted);line-height:1.6}
+.rir-info-text strong{color:var(--green)}
+
+.day-block{background:var(--white);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.day-header{background:var(--green);padding:11px 17px;display:flex;align-items:center;justify-content:space-between}
+.day-title{font-family:'Fraunces',serif;font-size:1rem;font-weight:900;color:#fff}
+.day-badge{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.4)}
+.day-focus{font-size:10px;color:rgba(255,255,255,.6);margin-top:2px}
+.exercise{border-bottom:1px solid var(--border);padding:11px 16px}
+.exercise:last-of-type{border-bottom:none}
+.ex-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:3px}
+.ex-name{font-weight:700;font-size:13px;color:var(--green);flex:1}
+.ex-tag{font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:20px;flex-shrink:0;margin-top:1px}
+.tag-compound{background:#edf2f0;color:var(--green)}
+.tag-isolation{background:#fdf6ec;color:var(--gold)}
+.tag-core{background:#eef7f9;color:var(--teal)}
+.tag-upper{background:#f0edf8;color:#6c3483}
+.tag-cardio{background:#fce8ef;color:var(--rose)}
+.ex-target{font-size:11px;color:var(--muted);margin-bottom:5px}
+
+.ex-svg{width:110px;height:75px;float:right;margin:-5px -5px 8px 10px;background:var(--cream);border-radius:8px;border:1px solid var(--border);padding:4px;flex-shrink:0}
+.ex-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
+.ex-reps{display:inline-block;font-size:11px;font-weight:700;color:var(--rose);background:#fce8ef;padding:2px 8px;border-radius:12px;}
+.ex-rir-badge{display:inline-block;font-size:11px;font-weight:700;color:var(--teal);background:#eef7f9;padding:2px 8px;border-radius:12px;}
+.ex-note{font-size:11px;color:var(--teal);font-style:italic;margin-bottom:6px;padding:4px 8px;background:#eef7f9;border-radius:6px;line-height:1.5}
+.ex-progress{font-size:11px;color:var(--gold);font-style:italic;margin-bottom:6px;padding:4px 8px;background:#fdf6ec;border-radius:6px;line-height:1.5}
+.set-header{display:grid;gap:4px;margin-bottom:3px}
+.set-row{display:grid;gap:4px;margin-bottom:4px;align-items:center}
+.col-hdr{font-size:10px;font-weight:800;text-transform:uppercase;color:var(--muted);text-align:center}
+.set-num{font-size:11px;color:var(--muted);font-weight:700;text-align:center}
+input[type="text"]{width:100%;background:var(--cream);border:1px solid var(--border);border-radius:7px;padding:5px 4px;font-family:'Nunito',sans-serif;font-size:12px;color:var(--green);text-align:center;outline:none}
+input[type="text"]:focus{border-color:var(--teal);background:#fff}
+input::placeholder{color:#ccc;font-size:10px}
+.vol-bar{margin-top:8px;padding:7px 10px;background:var(--cream);border-radius:8px;border:1px solid var(--border)}
+.vol-bar-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.vol-num{font-size:11px;font-weight:700;color:var(--green)}
+.vol-diff{font-size:11px;font-weight:700}
+.vol-fill-wrap{height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.vol-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.day-notes{padding:10px 16px;background:#fafaf7;border-top:1px solid var(--border)}
+.day-notes label{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+textarea{width:100%;background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-family:'Nunito',sans-serif;font-size:12px;color:var(--green);outline:none;resize:none;height:55px}
+textarea:focus{border-color:var(--teal)}
+.save-wrap{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);padding:11px 18px;display:flex;align-items:center;gap:10px;z-index:100}
+.btn-save{flex:1;background:var(--green);color:#fff;border:none;border-radius:10px;padding:12px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+.btn-save:active{background:#1e3329}
+.save-msg{font-size:12px;color:var(--teal);font-weight:700;display:none}
+.cardio-block{background:#fce8ef;border-radius:8px;padding:10px 14px;margin:10px 16px;font-size:12px;color:var(--rose);font-weight:600}
+.cardio-block strong{display:block;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+
+#loginScreen{display:none;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+#loginScreen.show{display:flex}
+.lcard{background:var(--white);border-radius:20px;max-width:380px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.08);overflow:hidden}
+.lcard-top{background:var(--green);padding:26px 28px 22px;position:relative}
+.lcard-top::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--rose),var(--gold),var(--teal))}
+.lcard-logo{height:24px;filter:brightness(0) invert(1)}
+.lcard-body{padding:28px}
+.lcard-title{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:900;color:var(--green);margin-bottom:8px}
+.lcard-sub{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+.lcard-input{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;font-family:'Nunito',sans-serif;font-size:14px;color:var(--green);outline:none;background:var(--cream);margin-bottom:12px}
+.lcard-input:focus{border-color:var(--teal);background:#fff}
+.lcard-btn{width:100%;background:var(--green);color:#fff;border:none;border-radius:10px;padding:13px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+.lcard-btn:disabled{background:var(--muted);cursor:not-allowed}
+.lcard-msg{margin-top:12px;font-size:13px;font-weight:600;min-height:18px;text-align:center}
+.lcard-msg.success{color:var(--teal)}
+.lcard-msg.error{color:#e74c3c}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="lcard">
+    <div class="lcard-top">
+      <img class="lcard-logo" src="data:image/png;base64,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" alt="tal&coaching">
+    </div>
+    <div class="lcard-body">
+      <div class="lcard-title">Log in</div>
+      <div class="lcard-sub">Vul je e-mailadres in. Je ontvangt een magische link om in te loggen.</div>
+      <input class="lcard-input" type="email" id="loginEmail" placeholder="jouw@email.nl">
+      <button class="lcard-btn" id="loginBtn" onclick="sendMagicLink()">Stuur inloglink</button>
+      <div class="lcard-msg" id="loginMsg"></div>
+    </div>
+  </div>
+</div>
+<div class="header">
+  <img src="data:image/png;base64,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" alt="tal&coaching">
+  <div class="header-name">Arfa · 20 weken</div>
+</div>
+<div class="week-nav" id="weekNav"></div>
+<div class="container" id="mainContent"></div>
+<div class="save-wrap">
+  <button class="btn-save" onclick="saveWeek()">Opslaan </button>
+  <div class="save-msg" id="saveMsg">Opgeslagen ✓</div>
+</div>
+<script>
+
+const EX_SVG={
+  'Hyperextensions': `<svg viewBox="0 0 110 85" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <line x1="5" y1="78" x2="105" y2="78" stroke="#ddd8cc" stroke-width="2"/>
+  <rect x="30" y="55" width="50" height="23" rx="3" fill="#edf2f0" stroke="#ddd8cc" stroke-width="1.5"/>
+  <line x1="55" y1="55" x2="55" y2="78" stroke="#ddd8cc" stroke-width="1"/>
+  <circle cx="80" cy="30" r="7" fill="#9B4F6A">
+    <animate attributeName="cy" values="30;45;30" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="cx" values="80;70;80" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <line x1="80" y1="37" x2="55" y2="55" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="x1" values="80;70;80" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y1" values="37;52;37" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <line x1="55" y1="55" x2="35" y2="60" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round"/>
+  <line x1="35" y1="60" x2="30" y2="78" stroke="#2D4A3E" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="35" y1="60" x2="42" y2="78" stroke="#2D4A3E" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="74" y1="38" x2="60" y2="30" stroke="#2D4A3E" stroke-width="2.5" stroke-linecap="round">
+    <animate attributeName="x1" values="74;64;74" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y1" values="38;52;38" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y2" values="30;45;30" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+</svg>`,
+  'Romanian Deadlift (RDL)': `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <line x1="5" y1="82" x2="95" y2="82" stroke="#ddd8cc" stroke-width="2"/>
+  <rect x="28" y="76" width="44" height="5" rx="2" fill="#2D4A3E">
+    <animate attributeName="y" values="76;34;76" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </rect>
+  <circle cx="28" cy="79" r="6" fill="#C97B1A">
+    <animate attributeName="cy" values="79;37;79" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <circle cx="72" cy="79" r="6" fill="#C97B1A">
+    <animate attributeName="cy" values="79;37;79" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <circle cx="68" cy="10" r="7" fill="#9B4F6A">
+    <animate attributeName="cx" values="68;52;68" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="cy" values="10;20;10" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <line x1="68" y1="17" x2="55" y2="44" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="x1" values="68;52;68" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y1" values="17;27;17" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="x2" values="55;50;55" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <line x1="55" y1="44" x2="50" y2="80" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round"/>
+  <line x1="55" y1="44" x2="62" y2="80" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round"/>
+  <line x1="64" y1="28" x2="50" y2="76" stroke="#2D4A3E" stroke-width="2.5" stroke-linecap="round">
+    <animate attributeName="x1" values="64;50;64" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y1" values="28;34;28" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y2" values="76;37;76" dur="2.2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+</svg>`,
+  'Hip Thrust (licht, met squeeze)': `<svg viewBox="0 0 110 80" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <line x1="5" y1="75" x2="105" y2="75" stroke="#ddd8cc" stroke-width="2"/>
+  <rect x="5" y="55" width="16" height="20" rx="3" fill="#ddd8cc"/>
+  <circle cx="28" cy="62" r="7" fill="#9B4F6A">
+    <animate attributeName="cy" values="62;48;62" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <line x1="28" y1="69" x2="60" y2="68" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="y1" values="69;55;69" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y2" values="68;42;68" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <line x1="60" y1="68" x2="70" y2="75" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="x1" values="60;60;60" dur="2s" repeatCount="indefinite"/>
+    <animate attributeName="y1" values="68;42;68" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <rect x="45" y="44" width="30" height="6" rx="3" fill="#2D4A3E">
+    <animate attributeName="y" values="44;28;44" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </rect>
+  <circle cx="45" cy="47" r="5" fill="#C97B1A">
+    <animate attributeName="cy" values="47;31;47" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <circle cx="75" cy="47" r="5" fill="#C97B1A">
+    <animate attributeName="cy" values="47;31;47" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <line x1="28" y1="55" x2="28" y2="70" stroke="#9B4F6A" stroke-width="3" stroke-linecap="round">
+    <animate attributeName="y1" values="55;44;55" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+</svg>`,
+  'Hip Thrust (zwaar)': `<svg viewBox="0 0 110 80" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <line x1="5" y1="75" x2="105" y2="75" stroke="#ddd8cc" stroke-width="2"/>
+  <rect x="5" y="55" width="16" height="20" rx="3" fill="#ddd8cc"/>
+  <circle cx="28" cy="62" r="7" fill="#9B4F6A">
+    <animate attributeName="cy" values="62;48;62" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <line x1="28" y1="69" x2="60" y2="68" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="y1" values="69;55;69" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y2" values="68;42;68" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <line x1="60" y1="68" x2="70" y2="75" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="x1" values="60;60;60" dur="2s" repeatCount="indefinite"/>
+    <animate attributeName="y1" values="68;42;68" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <rect x="45" y="44" width="30" height="6" rx="3" fill="#2D4A3E">
+    <animate attributeName="y" values="44;28;44" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </rect>
+  <circle cx="45" cy="47" r="5" fill="#C97B1A">
+    <animate attributeName="cy" values="47;31;47" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <circle cx="75" cy="47" r="5" fill="#C97B1A">
+    <animate attributeName="cy" values="47;31;47" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <line x1="28" y1="55" x2="28" y2="70" stroke="#9B4F6A" stroke-width="3" stroke-linecap="round">
+    <animate attributeName="y1" values="55;44;55" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+</svg>`,
+  'Elevated Bulgarian Split Squat (met stok)': `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <line x1="5" y1="82" x2="95" y2="82" stroke="#ddd8cc" stroke-width="2"/>
+  <rect x="70" y="60" width="20" height="22" rx="3" fill="#ddd8cc"/>
+  <circle cx="42" cy="12" r="7" fill="#9B4F6A">
+    <animate attributeName="cy" values="12;20;12" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </circle>
+  <line x1="42" y1="19" x2="42" y2="45" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="y1" values="19;27;19" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y2" values="45;50;45" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <line x1="42" y1="45" x2="30" y2="82" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="y1" values="45;50;45" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y2" values="82;82;82" dur="2s" repeatCount="indefinite"/>
+  </line>
+  <line x1="42" y1="45" x2="72" y2="62" stroke="#2D4A3E" stroke-width="4" stroke-linecap="round">
+    <animate attributeName="y1" values="45;50;45" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <animate attributeName="y2" values="62;68;62" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <line x1="38" y1="24" x2="20" y2="40" stroke="#2D4A3E" stroke-width="2.5" stroke-linecap="round">
+    <animate attributeName="y1" values="24;32;24" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <line x1="46" y1="24" x2="64" y2="40" stroke="#2D4A3E" stroke-width="2.5" stroke-linecap="round">
+    <animate attributeName="y1" values="24;32;24" dur="2s" repeatCount="indefinite" keyTimes="0;0.45;1" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1"/>
+  </line>
+  <line x1="64" y1="12" x2="64" y2="45" stroke="#ddd8cc" stroke-width="2" stroke-dasharray="3,3"/>
+</svg>`
+};
+const SUPABASE_URL='https://kccimgucvfjmyiltaryg.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtjY2ltZ3VjdmZqbXlpbHRhcnlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNzcxMDAsImV4cCI6MjA5NDc1MzEwMH0.fBy4Dwr2D96gqNMfIN_6oZnZjdbwukxaoCD0rQHtLdo';
+const CLIENT='arfa';
+const WEEKS=20;
+let CW=1;
+
+// Fases
+function getPhase(w){
+  if(w<=5) return {label:'Fase 1 · Basis',cls:'phase-1'};
+  if(w<=10) return {label:'Fase 2 · Opbouw',cls:'phase-2'};
+  if(w<=15) return {label:'Fase 3 · Intensiteit',cls:'phase-3'};
+  return {label:'Fase 4 · Piek',cls:'phase-4'};
+}
+
+const SCHEMA=[
+  {
+    day:'Dag 1 · Kracht & Vorm',
+    badge:'ONDERLICHAAM + BOVENLICHAAM',
+    cardio:null,
+    exercises:[
+      {name:'Romanian Deadlift (RDL)',reps:'8-10 reps',tag:'compound',pattern:'Hip hinge',target:'Hamstrings, glutes, onderrug',l1:'Kg',l2:'Reps',sets:3,
+       note:'Voeten heupbreedte, lichte kniebuiging. Stang langs het been, voel de stretch in je hamstrings.',
+       progress:'W1-5: Techniek eerst. W6-10: +2.5kg als RIR ≥2. W11+: streven naar 3 sets met goed gewicht.'},
+      {name:'Elevated Bulgarian Split Squat (met stok)',reps:'8-12 reps per been',tag:'compound',pattern:'1 been',target:'Glutes, quads, stabiliteit',l1:'Kg',l2:'Reps',sets:3,
+       note:'Achtervoet op bank, stok voor balans. Zak diep - voorste been doet het werk. Druk door hiel.',
+       progress:'W1-4: Bodyweight of licht. W5+: dumbbells toevoegen als je 3x10 stabiel haalt.'},
+      {name:'Abductor Machine',reps:'12-15 reps',tag:'isolation',pattern:'Abductie',target:'Gluteus medius, heupabductoren',l1:'Kg',l2:'Reps',sets:3,
+       note:'Controleer teruggaan - niet laten klappen. 1 sec hold bovenaan voor meer activatie.',
+       progress:'W1-5: Leer de beweging. W6+: progressief zwaarder, max 5 sets totaal per workout.'},
+      {name:'Machine Cable Kickback',reps:'12-15 reps per been',tag:'isolation',pattern:'Hip extensie',target:'Gluteus maximus',l1:'Kg',l2:'Reps',sets:3,
+       note:'Leun licht voorover, houd de core vast. Kick naar achteren en SQUEEZE boven. Geen slingeren.',
+       progress:'W1-3: Voel de spier eerst. W4+: zwaarder als je de squeeze nog voelt.'},
+      {name:'Dumbbell Row (1 arm)',reps:'8-12 reps per arm',tag:'upper',pattern:'Trek',target:'Latissimus, biceps, mid-rug',l1:'Kg',l2:'Reps',sets:3,
+       note:'Knie op bank, rug recht. Trek elleboog naar achteren, niet omhoog. Schouder los laten hangen onderaan.',
+       progress:'W1-5: Gevoel opbouwen. W6+: progressief zwaarder per 2 weken.'},
+      {name:'Hyperextensions',reps:'10-15 reps',tag:'compound',pattern:'Hip hinge',target:'Glutes, hamstrings, onderrug',l1:'Kg',l2:'Reps',sets:3,
+       note:'Bekken over de rand. Zak gecontroleerd naar beneden, druk via de billen omhoog. Niet doorslingeren bovenaan - squeeze en houd even vast.',
+       progress:'W1-5: Bodyweight of licht gewicht tegen borst. W6-10: gewicht toevoegen als de beweging stabiel zit. W11+: progressief zwaarder.'},
+      {name:'Core Stabiliteit (Pallof Press of Dead Bug)',reps:'10-12 reps per kant',tag:'core',pattern:'Anti-rotatie',target:'Transversus abdominis, obliques',l1:'Sec',l2:'Reps',sets:3,
+       note:'Pallof press: band op borsthoogte, druk recht naar voren en houd 2 sec. Dead bug: rug plat op de grond, rustig.'}
+    ]
+  },
+  {
+    day:'Dag 2 · Glutes & Cardio',
+    badge:'ONDERLICHAAM FOCUS',
+    cardio:{type:'Stairmaster',duur:'20-25 min',intensiteit:'Matig - zone 2, je kunt nog praten maar het is niet makkelijk.'},
+    exercises:[
+      {name:'Belt Squat (DIEP)',reps:'8-10 reps',tag:'compound',pattern:'Squat',target:'Glutes, quads, geen rug belasting',l1:'Kg',l2:'Reps',sets:3,
+       note:'Zo diep als mogelijk - hips onder knieën. Druk door beide hielen omhoog. De riem neemt de rug weg.',
+       progress:'W1-5: Diepte leren. W6-10: +5kg per blok als techniek goed. W11+: zware sets van 6-8.'},
+      {name:'Hip Thrust (licht, met squeeze)',reps:'12-15 reps',tag:'compound',pattern:'Hip extensie',target:'Gluteus maximus, hamstrings',l1:'Kg',l2:'Reps',sets:3,
+       note:'Bank op schouderhoogte. Licht gewicht, LANGE hold bovenaan (2-3 sec). Billen KNIJPEN. Kin in borst.',
+       progress:'W1-4: Focus op squeeze, niet op gewicht. W5+: mag iets zwaarder maar hold blijft.'},
+      {name:'Cable Side Abduction',reps:'12-15 reps per been',tag:'isolation',pattern:'Abductie',target:'Gluteus medius',l1:'Kg',l2:'Reps',sets:3,
+       note:'Kabel op enkel, sta zijwaarts. Been omhoog naar buiten - houd 1 sec. Langzaam terug. Sta stabiel.',
+       progress:'W1-3: Techniek. W4+: zwaarder als je het gevoel hebt in de zij-bil.'},
+      {name:'Cable Kickback (gestrekte benen)',reps:'12-15 reps per been',tag:'isolation',pattern:'Hip extensie',target:'Gluteus maximus, hamstrings',l1:'Kg',l2:'Reps',sets:3,
+       note:'Been GESTREKT houden. 1 sec hold achteraan. Bekkenkanteling vermijden - houd core vast.',
+       progress:'W1-3: Leer de hold. W4+: +1-2kg als je de hold goed voelt.'},
+      {name:'Plank',reps:'30-60 sec',tag:'core',pattern:'Anti-extensie',target:'Core, stabiliteit',l1:'Sec',l2:'Sets',sets:3,
+       note:'Ellebogen onder schouders, lichaam rechte lijn. Billen niet omhoog. Adem rustig door.',
+       progress:'W1-5: 30-45 sec. W6-10: 45-60 sec. W11+: 60+ sec of geweighted plank.'},
+      {name:'Crunches',reps:'15-20 reps',tag:'core',pattern:'Flexie',target:'Rectus abdominis',l1:'Reps',l2:'',sets:3,
+       note:'Handen naast hoofd, niet trekken. Krommen van onderrug omhoog. Langzaam terug - niet laten vallen.'}
+    ]
+  },
+  {
+    day:'Dag 3 · Kracht & Rotatie',
+    badge:'ONDERLICHAAM + LICHT BOVEN + CORE',
+    cardio:{type:'Cardio licht',duur:'15-20 min',intensiteit:'Rustig - wandelband, fiets of rower. Herstel na zware week.'},
+    exercises:[
+      {name:'Hip Thrust (zwaar)',reps:'6-8 reps',tag:'compound',pattern:'Hip extensie',target:'Gluteus maximus, hamstrings',l1:'Kg',l2:'Reps',sets:3,
+       note:'Zwaar - geen hold. Explosief omhoog, gecontroleerd terug. Kin in borst, ogen vooruit.',
+       progress:'W1-5: Techniek. W6-10: elke 2 weken +5kg proberen. W11+: 3-5 reps met max gewicht.'},
+      {name:'Deficit Lunge (Smith Machine + stapje)',reps:'8-10 reps per been',tag:'compound',pattern:'1 been',target:'Glutes, hamstrings, quads',l1:'Kg',l2:'Reps',sets:3,
+       note:'Voorvoet op stapje voor meer range. Smith machine voor veiligheid. Zak diep, knie raakt bijna de grond.',
+       progress:'W1-4: Geen extra gewicht - range leren. W5+: barbell gewicht opbouwen.'},
+      {name:'Machine Abduction (zwaar)',reps:'10-12 reps',tag:'isolation',pattern:'Abductie',target:'Gluteus medius, TFL',l1:'Kg',l2:'Reps',sets:3,
+       note:'Zwaarder dan Dag 1. Gecontroleerde beweging, geen momentum. Druk vanuit de heup, niet vanuit de knie.',
+       progress:'W1-5: Opbouwen. W6+: dit mag je zwaarste abductie dag zijn.'},
+      {name:'Kettlebell Swings',reps:'12-15 reps',tag:'compound',pattern:'Hip hinge explosief',target:'Glutes, hamstrings, core',l1:'Kg',l2:'Reps',sets:3,
+       note:'Hips hinge - niet squat. Swing met de heupen, niet de armen. Hips naar voren om de kettlebell te sturen.',
+       progress:'W1-4: Techniek met lichte KB. W5+: zwaarder als de hinge goed voelt.'},
+      {name:'Lat Pulldown (smalle grip, handen naar je toe)',reps:'10-12 reps',tag:'upper',pattern:'Trek',target:'Latissimus, biceps',l1:'Kg',l2:'Reps',sets:3,
+       note:'Schouder vriendelijk. Trek naar borst, ellebogen naar beneden en achteren. Leun licht achterover.',
+       progress:'W1-5: Gevoel opbouwen. W6+: progressief zwaarder.'},
+      {name:'Core Rotatie (Woodchopper of Landmine)',reps:'10-12 reps per kant',tag:'core',pattern:'Rotatie',target:'Obliques, core',l1:'Kg',l2:'Reps',sets:3,
+       note:'Woodchopper: kabel hoog, draai diagonaal naar beneden. Houd armen gestrekt. Roteer vanuit de romp.'}
+    ]
+  }
+];
+
+// RIR uitleg per fase
+
+function getRIRBadge(w){
+  if(w<=5) return 'RIR 3-4';
+  if(w<=10) return 'RIR 2-3';
+  if(w<=15) return 'RIR 1-2';
+  return 'RIR 1';
+}
+function getRIRTip(w){
+  if(w<=5) return '<strong>RIR 3-4:</strong> Je kunt nog 3-4 herhalingen doen als je stopt. Techniek staat centraal - het mag nooit te zwaar voelen. Beginners schatten dit vaak verkeerd in: als het makkelijk voelt, is dat goed!';
+  if(w<=10) return '<strong>RIR 2-3:</strong> Je kunt nog 2-3 herhalingen doen. Het wordt uitdagender. Voel je de spier? Goed. Push iets meer dan vorige weken.';
+  if(w<=15) return '<strong>RIR 1-2:</strong> Bijna failure. Nog 1-2 herhalingen in de tank. Dit is waar groei gebeurt. Zorg voor goede techniek ook als het zwaar wordt.';
+  return '<strong>RIR 1:</strong> Piek intensiteit. Eén herhaling van failure. Je voelt dat het zwaar is - dat klopt. Vertrouw op je lichaam en je opgebouwde kracht.';
+}
+
+async function sbUpsert(row){
+  try{
+    await fetch(SUPABASE_URL+'/rest/v1/training_sessions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'resolution=merge-duplicates'},
+      body:JSON.stringify(row)
+    });
+  }catch(e){console.warn('Supabase sync failed',e);}
+}
+
+async function sbLoadWeek(w){
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/training_sessions?client=eq.'+CLIENT+'&week=eq.'+w,{
+      headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
+    });
+    const rows=await r.json();
+    if(Array.isArray(rows)) rows.forEach(row=>{
+      if(row.weight) localStorage.setItem(fKey(w,row.day,row.exercise,row.set_num,'w'),row.weight);
+      if(row.reps) localStorage.setItem(fKey(w,row.day,row.exercise,row.set_num,'r'),row.reps);
+      if(row.rir) localStorage.setItem(fKey(w,row.day,row.exercise,row.set_num,'rir'),row.rir);
+      if(row.notes) localStorage.setItem(nKey(w,row.day),row.notes);
+    });
+  }catch(e){console.warn('Supabase load failed',e);}
+}
+
+function fKey(w,di,ei,s,t){return 'arfa_w'+w+'_d'+di+'_e'+ei+'_s'+s+'_'+t;}
+function nKey(w,di){return 'arfa_w'+w+'_d'+di+'_notes';}
+
+function getVol(w,di,ei){
+  let t=0;
+  for(let s=0;s<SCHEMA[di].exercises[ei].sets;s++){
+    const wv=parseFloat(localStorage.getItem(fKey(w,di,ei,s,'w')))||0;
+    const rv=parseFloat(localStorage.getItem(fKey(w,di,ei,s,'r')))||0;
+    t+=wv*rv;
+  }
+  return Math.round(t);
+}
+
+function getPrev(w,di,ei){
+  for(let pw=w-1;pw>=1;pw--){const v=getVol(pw,di,ei);if(v>0) return {vol:v,week:pw};}
+  return null;
+}
+
+function volHTML(di,ei){
+  const curVol=getVol(CW,di,ei);
+  const prev=getPrev(CW,di,ei);
+  let diffTxt='Eerste meting',diffColor='var(--muted)';
+  if(prev){
+    const d=curVol-prev.vol;
+    if(d>0){diffTxt='↑ +'+d+' kg·reps (w'+prev.week+')';diffColor='var(--up)';}
+    else if(d<0){diffTxt='↓ '+d+' kg·reps (w'+prev.week+')';diffColor='var(--dn)';}
+    else diffTxt='→ Gelijk';
+  }
+  let maxVol=curVol;
+  for(let w=1;w<=WEEKS;w++){const v=getVol(w,di,ei);if(v>maxVol)maxVol=v;}
+  const pct=maxVol>0?Math.round((curVol/maxVol)*100):0;
+  const barColor=curVol===0?'var(--border)':prev===null?'var(--teal)':curVol>=prev.vol?'var(--up)':'var(--dn)';
+  return '<div class="vol-bar"><div class="vol-bar-top"><span class="vol-num">Volume: '+(curVol>0?curVol+' kg·reps':'Nog invullen')+'</span><span class="vol-diff" style="color:'+diffColor+'">'+diffTxt+'</span></div><div class="vol-fill-wrap"><div class="vol-fill" style="width:'+pct+'%;background:'+barColor+';"></div></div></div>';
+}
+
+let sx=0,sy=0;
+document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){
+    if(dx<0&&CW<WEEKS){CW++;sbLoadWeek(CW).then(()=>{buildNav();renderWeek();});}
+    else if(dx>0&&CW>1){CW--;sbLoadWeek(CW).then(()=>{buildNav();renderWeek();});}
+  }
+},{passive:true});
+
+function buildNav(){
+  const nav=document.getElementById('weekNav');
+  nav.innerHTML='';
+  for(let w=1;w<=WEEKS;w++){
+    const btn=document.createElement('button');
+    btn.className='week-btn'+(w===CW?' active':'');
+    let hasData=false;
+    SCHEMA.forEach((d,di)=>d.exercises.forEach((ex,ei)=>{
+      for(let s=0;s<ex.sets;s++) if(localStorage.getItem(fKey(w,di,ei,s,'w'))) hasData=true;
+    }));
+    if(hasData&&w!==CW) btn.classList.add('has-data');
+    btn.textContent='W'+w;
+    btn.onclick=async()=>{CW=w;await sbLoadWeek(w);buildNav();renderWeek();};
+    nav.appendChild(btn);
+  }
+}
+
+function renderWeek(){
+  const c=document.getElementById('mainContent');
+  const phase=getPhase(CW);
+  c.innerHTML='<div class="week-label">Week <span>'+CW+'</span> van 20</div><span class="phase-badge '+phase.cls+'">'+phase.label+'</span><div class="rir-info"><div class="rir-info-title">Wat is RIR?</div><div class="rir-info-text">RIR = Reps In Reserve. Hoeveel herhalingen kun je nog doen als je stopt?<br>'+getRIRTip(CW)+'<br><br>Als je merkt dat je altijd meer kunt dan de RIR aangeeft → zwaarder pakken. Dat is hoe je vooruit gaat.</div></div>';
+
+  SCHEMA.forEach((dayDef,di)=>{
+    const db=document.createElement('div');
+    db.className='day-block';
+    let exHTML='';
+    dayDef.exercises.forEach((ex,ei)=>{
+      const sw=[],sr=[],srir=[];
+      for(let s=0;s<ex.sets;s++){
+        sw.push(localStorage.getItem(fKey(CW,di,ei,s,'w'))||'');
+        sr.push(localStorage.getItem(fKey(CW,di,ei,s,'r'))||'');
+        srir.push(localStorage.getItem(fKey(CW,di,ei,s,'rir'))||'');
+      }
+      const hasL2=ex.l2!=='';
+      const cols=hasL2?'grid-template-columns:22px 1fr 1fr 1fr 46px':'grid-template-columns:22px 1fr 1fr 46px';
+      let sHTML='<div class="set-header" style="display:grid;'+cols+';gap:4px;margin-bottom:3px;"><span></span><span class="col-hdr">Set</span><span class="col-hdr">'+ex.l1+'</span>'+(hasL2?'<span class="col-hdr">'+ex.l2+'</span>':'')+'<span class="col-hdr">RIR</span></div>';
+      for(let s=0;s<ex.sets;s++){
+        sHTML+='<div class="set-row" style="display:grid;'+cols+';gap:4px;margin-bottom:4px;align-items:center;"><div class="set-num">'+(s+1)+'</div><div style="font-size:10px;color:var(--muted);text-align:center;">set '+(s+1)+'</div><input type="text" placeholder="-" value="'+sw[s]+'" data-di="'+di+'" data-ei="'+ei+'" data-s="'+s+'" data-t="w" oninput="liveUpdate(this)" onchange="autoSave(this)">'+(hasL2?'<input type="text" placeholder="-" value="'+sr[s]+'" data-di="'+di+'" data-ei="'+ei+'" data-s="'+s+'" data-t="r" oninput="liveUpdate(this)" onchange="autoSave(this)">':'')+'<input type="text" placeholder="?" value="'+srir[s]+'" data-di="'+di+'" data-ei="'+ei+'" data-s="'+s+'" data-t="rir" onchange="autoSave(this)"></div>';
+      }
+      const showProgress=ex.progress&&CW<=10;
+      const svgHtml=EX_SVG[ex.name]?'<div class="ex-svg">'+EX_SVG[ex.name]+'</div>':'';
+      exHTML+='<div class="exercise">'+svgHtml+'<div class="ex-top"><div class="ex-name">'+ex.name+'</div><div class="ex-tag tag-'+ex.tag+'">'+ex.pattern+'</div></div><div class="ex-target">'+ex.target+'</div>'+(ex.reps?'<div class="ex-badges"><div class="ex-reps">'+ex.reps+'</div><div class="ex-rir-badge">'+getRIRBadge(CW)+'</div></div>':'')+(ex.note?'<div class="ex-note">'+ex.note+'</div>':'')+(showProgress?'<div class="ex-progress">'+ex.progress+'<br><span style="font-weight:400;font-style:normal;color:var(--muted)">Dit is een suggestie - kijk wat je aankan en in welke fase je zit. Twijfel? Stuur mij even een berichtje.</span></div>':'')+sHTML+'<div id="vol-'+di+'-'+ei+'">'+volHTML(di,ei)+'</div></div>';
+    });
+
+    const cardioHTML=dayDef.cardio?'<div class="cardio-block"><strong>Cardio</strong>'+dayDef.cardio.type+' · '+dayDef.cardio.duur+'<br><span style="font-weight:400;font-size:11px">'+dayDef.cardio.intensiteit+'</span></div>':'';
+    const savedNotes=localStorage.getItem(nKey(CW,di))||'';
+    db.innerHTML='<div class="day-header"><div><div class="day-title">'+dayDef.day+'</div><div class="day-focus">'+dayDef.badge+'</div></div></div>'+exHTML+cardioHTML+'<div class="day-notes"><label>Notities</label><textarea placeholder="Hoe voelde het? Wat viel op?" data-di="'+di+'" onchange="saveNote(this)">'+savedNotes+'</textarea></div>';
+    c.appendChild(db);
+  });
+}
+
+function autoSave(inp){
+  const w=CW,di=parseInt(inp.dataset.di),ei=parseInt(inp.dataset.ei),s=parseInt(inp.dataset.s),t=inp.dataset.t;
+  localStorage.setItem(fKey(w,di,ei,s,t),inp.value);
+}
+function saveNote(ta){
+  localStorage.setItem(nKey(CW,parseInt(ta.dataset.di)),ta.value);
+}
+function liveUpdate(inp){
+  autoSave(inp);
+  const di=parseInt(inp.dataset.di),ei=parseInt(inp.dataset.ei);
+  document.getElementById('vol-'+di+'-'+ei).innerHTML=volHTML(di,ei);
+}
+async function saveWeek(){
+  const msg=document.getElementById('saveMsg');
+  msg.style.display='block';
+  msg.textContent='Opslaan...';
+  document.querySelectorAll('input[data-di]').forEach(i=>autoSave(i));
+  document.querySelectorAll('textarea[data-di]').forEach(t=>saveNote(t));
+  const promises=[];
+  SCHEMA.forEach((dayDef,di)=>{
+    dayDef.exercises.forEach((ex,ei)=>{
+      for(let s=0;s<ex.sets;s++){
+        const w=localStorage.getItem(fKey(CW,di,ei,s,'w'))||'';
+        const r=localStorage.getItem(fKey(CW,di,ei,s,'r'))||'';
+        const rir=localStorage.getItem(fKey(CW,di,ei,s,'rir'))||'';
+        if(w||r||rir){
+          promises.push(sbUpsert({client:CLIENT,week:CW,day:di,exercise:ei,set_num:s,weight:w,reps:r,rir:rir}));
+        }
+      }
+    });
+    const notes=localStorage.getItem(nKey(CW,di))||'';
+    if(notes) promises.push(sbUpsert({client:CLIENT,week:CW,day:di,exercise:-1,set_num:-1,notes:notes}));
+  });
+  await Promise.all(promises);
+  buildNav();
+  msg.textContent='Opgeslagen ✓';
+  setTimeout(()=>msg.style.display='none',2500);
+}
+
+async function init(){
+  await sbLoadWeek(CW);
+  buildNav();
+  renderWeek();
+}
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function sendMagicLink(){
+  const email=document.getElementById('loginEmail').value.trim();
+  if(!email){showLoginMsg('Vul een e-mailadres in.','error');return;}
+  const btn=document.getElementById('loginBtn');
+  btn.disabled=true;btn.textContent='Versturen...';
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.href}});
+  if(error) showLoginMsg('Fout: '+error.message,'error');
+  else showLoginMsg('Check je e-mail voor de inloglink!','success');
+  btn.disabled=false;btn.textContent='Stuur inloglink';
+}
+function showLoginMsg(msg,type){
+  const el=document.getElementById('loginMsg');
+  el.textContent=msg;el.className='lcard-msg '+type;
+}
+function showApp(){
+  document.getElementById('loginScreen').classList.remove('show');
+  document.getElementById('loginScreen').style.display='none';
+}
+async function checkAuth(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(session){showApp();await init();}
+  else document.getElementById('loginScreen').classList.add('show');
+  sb.auth.onAuthStateChange(async(event,session)=>{
+    if(event==='SIGNED_IN'&&session){showApp();await init();}
+  });
+}
+checkAuth();
+</script>
+</body>
+</html>
